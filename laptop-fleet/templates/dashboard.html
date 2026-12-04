@@ -1,378 +1,652 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="refresh" content="5">
-  <title>Fleet Driver Monitoring Dashboard</title>
-  <style>
-    :root {
-      --bg: #0b0f19;
-      --card-bg: #151d2f;
-      --card-border: #232e47;
-      --text: #f1f5f9;
-      --text-muted: #94a3b8;
-      --green: #10b981;
-      --yellow: #f59e0b;
-      --red: #ef4444;
-      --offline: #64748b;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 24px;
-      min-height: 100vh;
-    }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 24px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--card-border);
-    }
-    .header-title h1 {
-      font-size: 24px;
-      font-weight: 700;
-      letter-spacing: -0.5px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .pulse-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--green);
-      display: inline-block;
-      box-shadow: 0 0 10px var(--green);
-      animation: pulse 2s infinite;
-    }
-    @keyframes pulse {
-      0% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(1.2); }
-      100% { opacity: 1; transform: scale(1); }
-    }
-    .header-stats {
-      display: flex;
-      gap: 20px;
-    }
-    .stat-badge {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      padding: 8px 16px;
-      border-radius: 8px;
-      font-size: 13px;
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-    .stat-badge strong { font-size: 15px; color: #fff; }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-      gap: 20px;
-      margin-bottom: 36px;
-    }
-    .card {
-      background: var(--card-bg);
-      border-radius: 12px;
-      border: 1px solid var(--card-border);
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      transition: transform 0.15s ease, border-color 0.15s ease;
-    }
-    .card:hover { transform: translateY(-2px); }
-    .card.level-green { border-color: rgba(16, 185, 129, 0.4); }
-    .card.level-yellow { border-color: rgba(245, 158, 11, 0.6); box-shadow: 0 0 16px rgba(245, 158, 11, 0.15); }
-    .card.level-red { border-color: rgba(239, 68, 68, 0.8); box-shadow: 0 0 24px rgba(239, 68, 68, 0.25); }
-    .card.level-offline { border-color: rgba(100, 116, 139, 0.3); opacity: 0.7; }
-    
-    .card-header {
-      padding: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(255, 255, 255, 0.02);
-      border-bottom: 1px solid var(--card-border);
-    }
-    .card-id {
-      font-weight: 700;
-      font-size: 16px;
-      color: #fff;
-    }
-    .badge {
-      padding: 4px 10px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-    .badge-green { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
-    .badge-yellow { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
-    .badge-red { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); animation: blink 1s infinite; }
-    .badge-offline { background: rgba(100, 116, 139, 0.2); color: #94a3b8; border: 1px solid rgba(100, 116, 139, 0.3); }
-    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEAPI - Fleet Monitoring Dashboard</title>
 
-    .card-body {
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      flex-grow: 1;
-    }
-    .driver-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .driver-name { font-size: 15px; font-weight: 600; }
-    .id-state {
-      font-size: 11px;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: #1e293b;
-      color: #94a3b8;
-    }
-    .id-state.match { color: #34d399; background: rgba(16, 185, 129, 0.1); }
-    .id-state.mismatch { color: #f87171; background: rgba(239, 68, 68, 0.15); font-weight: bold; }
+<style>
+:root {
+    --bg: #0b0f19;
+    --card: #151d2f;
+    --border: #26334d;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --green: #10b981;
+    --yellow: #f59e0b;
+    --red: #ef4444;
+}
 
-    .message-banner {
-      font-size: 13px;
-      padding: 8px 10px;
-      border-radius: 6px;
-      background: rgba(0, 0, 0, 0.3);
-      border-left: 3px solid #64748b;
-    }
-    .level-green .message-banner { border-left-color: var(--green); }
-    .level-yellow .message-banner { border-left-color: var(--yellow); }
-    .level-red .message-banner { border-left-color: var(--red); }
+* {
+    box-sizing: border-box;
+}
 
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 8px;
-      background: rgba(0, 0, 0, 0.2);
-      padding: 10px;
-      border-radius: 8px;
-    }
-    .metric-item { display: flex; flex-direction: column; align-items: center; text-align: center; }
-    .metric-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 2px; }
-    .metric-value { font-size: 15px; font-weight: 700; color: #fff; }
+body {
+    margin: 0;
+    padding: 24px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI", Arial, sans-serif;
+}
 
-    .snapshot-box {
-      margin-top: 8px;
-      border-radius: 6px;
-      overflow: hidden;
-      max-height: 140px;
-      background: #000;
-      position: relative;
-    }
-    .snapshot-box img {
-      width: 100%;
-      height: 140px;
-      object-fit: cover;
-      display: block;
-    }
-    .snapshot-overlay {
-      position: absolute;
-      bottom: 4px;
-      right: 6px;
-      background: rgba(0,0,0,0.6);
-      padding: 2px 6px;
-      font-size: 10px;
-      border-radius: 4px;
-    }
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 20px;
+}
 
-    .card-footer {
-      padding: 10px 16px;
-      background: rgba(0, 0, 0, 0.25);
-      border-top: 1px solid var(--card-border);
-      display: flex;
-      justify-content: space-between;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
+h1 {
+    font-size: 25px;
+    margin: 0;
+}
 
-    /* Events Section */
-    .section-title {
-      font-size: 18px;
-      font-weight: 700;
-      margin-bottom: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .table-container {
-      background: var(--card-bg);
-      border-radius: 12px;
-      border: 1px solid var(--card-border);
-      overflow-x: auto;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: left;
-      font-size: 13px;
-    }
-    th {
-      background: rgba(255, 255, 255, 0.03);
-      padding: 12px 16px;
-      color: var(--text-muted);
-      font-weight: 600;
-      border-bottom: 1px solid var(--card-border);
-      text-transform: uppercase;
-      font-size: 11px;
-      letter-spacing: 0.5px;
-    }
-    td {
-      padding: 12px 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-      vertical-align: middle;
-    }
-    tr:hover td { background: rgba(255, 255, 255, 0.02); }
-    .badge-sev-critical { color: #f87171; background: rgba(239, 68, 68, 0.2); padding: 3px 8px; border-radius: 4px; font-weight: bold; }
-    .badge-sev-warning { color: #fbbf24; background: rgba(245, 158, 11, 0.2); padding: 3px 8px; border-radius: 4px; font-weight: bold; }
-    .badge-sev-info { color: #60a5fa; background: rgba(59, 130, 246, 0.15); padding: 3px 8px; border-radius: 4px; }
-    .thumb-link img { width: 44px; height: 32px; object-fit: cover; border-radius: 4px; vertical-align: middle; }
-    .no-data { text-align: center; color: var(--text-muted); padding: 40px; font-style: italic; }
-  </style>
+.subtitle {
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+.stats {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.stat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 12px 18px;
+    border-radius: 8px;
+}
+
+#connection {
+    margin-top: 20px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+h2 {
+    font-size: 19px;
+    margin-top: 28px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 420px));
+    gap: 20px;
+}
+
+.card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.card.GREEN {
+    border-color: var(--green);
+}
+
+.card.YELLOW {
+    border-color: var(--yellow);
+}
+
+.card.RED {
+    border-color: var(--red);
+}
+
+.card.OFFLINE {
+    border-color: var(--muted);
+    opacity: 0.7;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.vehicle-id {
+    font-weight: bold;
+}
+
+.badge {
+    font-size: 12px;
+    font-weight: bold;
+    padding: 6px 10px;
+    border-radius: 5px;
+}
+
+.badge.GREEN {
+    color: #34d399;
+    background: #10382f;
+}
+
+.badge.YELLOW {
+    color: #fbbf24;
+    background: #403018;
+}
+
+.badge.RED {
+    color: #f87171;
+    background: #401d26;
+}
+
+.badge.OFFLINE {
+    color: var(--muted);
+    background: #273244;
+}
+
+.card-body {
+    padding: 16px;
+}
+
+.driver {
+    font-weight: bold;
+    margin-bottom: 12px;
+}
+
+.message {
+    background: #0c1322;
+    padding: 12px;
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 14px 0;
+}
+
+.metric {
+    background: #0c1322;
+    padding: 10px;
+    text-align: center;
+    border-radius: 6px;
+}
+
+.metric span {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    margin-bottom: 6px;
+}
+
+.video-box {
+    position: relative;
+    background: #000;
+    border-radius: 8px;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+}
+
+.video-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.live-label {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    background: rgba(0, 0, 0, 0.75);
+    padding: 5px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    color: #34d399;
+}
+
+.card-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px;
+    font-size: 11px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+}
+
+.table-container {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+th, td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+
+th {
+    color: var(--muted);
+    background: #192337;
+    white-space: nowrap;
+}
+
+td img {
+    width: 60px;
+    height: 45px;
+    object-fit: cover;
+    border-radius: 4px;
+}
+
+.empty {
+    padding: 30px;
+    color: var(--muted);
+    text-align: center;
+}
+
+footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 30px;
+}
+</style>
 </head>
+
 <body>
 
-  <header>
-    <div class="header-title">
-      <h1><span class="pulse-dot"></span> FLEET MONITORING DASHBOARD</h1>
-    </div>
-    <div class="header-stats">
-      <div class="stat-badge">Total: <strong>{{ total_vehicles }}</strong></div>
-      <div class="stat-badge">Active: <strong style="color: var(--green);">{{ active_vehicles }}</strong></div>
-      <div class="stat-badge">Critical: <strong style="color: var(--red);">{{ critical_alerts }}</strong></div>
-      <div class="stat-badge" style="color: var(--text-muted);"><span id="live-time">{{ server_time }}</span></div>
-    </div>
-  </header>
-
-  <h2 class="section-title">Live Vehicles</h2>
-  
-  <div class="grid" id="vehicles-grid">
-    {% if not vehicles %}
-      <div class="no-data" style="grid-column: 1 / -1; background: var(--card-bg); border-radius: 12px; border: 1px solid var(--card-border);">
-        No vehicle streams received yet. Run DMS client with <code>--dashboard-url http://&lt;LAPTOP_IP&gt;:5000</code>.
-      </div>
-    {% else %}
-      {% for v in vehicles %}
-        {% set is_off = v.offline %}
-        <div class="card {% if is_off %}level-offline{% else %}level-{{ v.safety_level.lower() }}{% endif %}">
-          <div class="card-header">
-            <div class="card-id">{{ v.session_id }}</div>
-            {% if is_off %}
-              <span class="badge badge-offline">OFFLINE ({{ v.elapsed_s }}s)</span>
-            {% else %}
-              <span class="badge badge-{{ v.safety_level.lower() }}">{{ v.safety_label or v.safety_level }}</span>
-            {% endif %}
-          </div>
-          <div class="card-body">
-            <div class="driver-row">
-              <span class="driver-name">{{ v.driver_name }}</span>
-              <span class="id-state {% if v.identity_state == 'MATCH' %}match{% elif v.identity_state == 'MISMATCH' %}mismatch{% endif %}">
-                ID: {{ v.identity_state }}
-              </span>
-            </div>
-
-            <div class="message-banner">
-              {{ v.message }}
-            </div>
-
-            <div class="metrics-grid">
-              <div class="metric-item">
-                <span class="metric-label">PERCLOS</span>
-                <span class="metric-value">{{ "%.2f"|format(v.perclos) }}</span>
-              </div>
-              <div class="metric-item">
-                <span class="metric-label">Closure</span>
-                <span class="metric-value">{{ "%.1f"|format(v.closure_s) }}s</span>
-              </div>
-              <div class="metric-item">
-                <span class="metric-label">FPS</span>
-                <span class="metric-value">{{ "%.1f"|format(v.fps) }}</span>
-              </div>
-            </div>
-
-            {% if v.snapshot_url %}
-              <div class="snapshot-box">
-                <a href="{{ v.snapshot_url }}" target="_blank">
-                  <img src="{{ v.snapshot_url }}" alt="Snapshot">
-                </a>
-                <span class="snapshot-overlay">Latest Alert</span>
-              </div>
-            {% endif %}
-          </div>
-          <div class="card-footer">
-            <span>State: <strong>{{ v.state }}</strong> ({{ v.zone }})</span>
-            <span>Last seen: {{ v.last_updated }}</span>
-          </div>
+<header>
+    <div>
+        <h1>SEAPI | FLEET MONITORING</h1>
+        <div class="subtitle">
+            AI Driver Monitoring | Live Video | Safety Alerts
         </div>
-      {% endfor %}
-    {% endif %}
-  </div>
+    </div>
 
-  <div class="section-title">
-    <span>Alert History (Newest First)</span>
-    <span style="font-size: 13px; font-weight: normal; color: var(--text-muted);">Auto-refreshes every 5s</span>
-  </div>
+    <div class="stats">
+        <div class="stat">
+            Total: <strong id="total">0</strong>
+        </div>
 
-  <div class="table-container">
-    <table>
-      <thead>
+        <div class="stat" style="color:#10b981">
+            Active: <strong id="active">0</strong>
+        </div>
+
+        <div class="stat" style="color:#ef4444">
+            Critical: <strong id="critical">0</strong>
+        </div>
+    </div>
+</header>
+
+<div id="connection">Connecting to backend...</div>
+
+<h2>Live Vehicles</h2>
+
+<div class="grid" id="vehicles">
+    <div class="empty" id="waiting">
+        Waiting for vehicle data...
+    </div>
+</div>
+
+<h2>Alert History (Newest First)</h2>
+
+<div class="table-container">
+<table>
+    <thead>
         <tr>
-          <th>Time</th>
-          <th>Vehicle</th>
-          <th>Driver</th>
-          <th>Event</th>
-          <th>Severity</th>
-          <th>Level</th>
-          <th>Message</th>
-          <th>PERCLOS</th>
-          <th>Closure</th>
-          <th>Snapshot</th>
+            <th>Time</th>
+            <th>Vehicle</th>
+            <th>Driver</th>
+            <th>Event</th>
+            <th>Severity</th>
+            <th>Level</th>
+            <th>Message</th>
+            <th>PERCLOS</th>
+            <th>Closure</th>
+            <th>Snapshot</th>
         </tr>
-      </thead>
-      <tbody>
-        {% if not events %}
-          <tr>
-            <td colspan="10" class="no-data">No alerts logged yet.</td>
-          </tr>
-        {% else %}
-          {% for e in events %}
+    </thead>
+
+    <tbody id="alerts">
+        <tr>
+            <td colspan="10" class="empty">
+                No alerts yet
+            </td>
+        </tr>
+    </tbody>
+</table>
+</div>
+
+<footer>
+    SEAPI Driver Monitoring System | Laptop Prototype
+</footer>
+
+<script>
+
+const cards = new Map();
+
+let previousEvents = "";
+let refreshing = false;
+
+function safetyLevel(value) {
+    const level = String(value || "GREEN").toUpperCase();
+
+    return ["GREEN", "YELLOW", "RED", "OFFLINE"]
+        .includes(level) ? level : "OFFLINE";
+}
+
+function createVehicle(v) {
+
+    const card = document.createElement("div");
+
+    card.className = "card";
+
+    card.innerHTML = `
+        <div class="card-header">
+            <span class="vehicle-id"></span>
+            <span class="badge"></span>
+        </div>
+
+        <div class="card-body">
+
+            <div class="driver"></div>
+
+            <div class="message"></div>
+
+            <div class="metrics">
+
+                <div class="metric">
+                    <span>PERCLOS</span>
+                    <strong class="perclos">0.00</strong>
+                </div>
+
+                <div class="metric">
+                    <span>CLOSURE</span>
+                    <strong class="closure">0.0s</strong>
+                </div>
+
+                <div class="metric">
+                    <span>FPS</span>
+                    <strong class="fps">0.0</strong>
+                </div>
+
+            </div>
+
+            <div class="video-box">
+                <img class="live-video" alt="Waiting for live video">
+                <span class="live-label">LIVE VIDEO</span>
+            </div>
+
+        </div>
+
+        <div class="card-footer">
+            <span class="state"></span>
+            <span class="last-seen"></span>
+        </div>
+    `;
+
+    document.getElementById("vehicles").appendChild(card);
+
+    cards.set(v.session_id, card);
+
+    return card;
+}
+
+function updateVehicle(v) {
+
+    let card = cards.get(v.session_id);
+
+    if (!card) {
+        card = createVehicle(v);
+    }
+
+    const level = v.offline
+        ? "OFFLINE"
+        : safetyLevel(v.safety_level);
+
+    card.className = "card " + level;
+
+    card.querySelector(".vehicle-id").textContent =
+        v.session_id;
+
+    const badge = card.querySelector(".badge");
+
+    badge.className = "badge " + level;
+
+    badge.textContent = v.offline
+        ? "OFFLINE"
+        : v.safety_label || level;
+
+    card.querySelector(".driver").textContent =
+        v.driver_name || "Driver";
+
+    card.querySelector(".message").textContent =
+        v.message || "Monitoring driver";
+
+    card.querySelector(".perclos").textContent =
+        Number(v.perclos || 0).toFixed(2);
+
+    card.querySelector(".closure").textContent =
+        Number(v.closure_s || 0).toFixed(1) + "s";
+
+    card.querySelector(".fps").textContent =
+        Number(v.fps || 0).toFixed(1);
+
+    card.querySelector(".state").textContent =
+        "State: " + (v.state || "UNKNOWN");
+
+    card.querySelector(".last-seen").textContent =
+        "Last seen: " + (v.last_updated || "--");
+
+    // Continuous live video stream
+
+    const image = card.querySelector(".live-video");
+
+    const url =
+        "/video_feed/" + encodeURIComponent(v.session_id);
+
+    if (!v.offline) {
+
+        if (image.getAttribute("src") !== url) {
+            image.src = url;
+        }
+
+        image.onerror = function() {
+            if (image.getAttribute("src") === url) {
+                image.removeAttribute("src");
+            }
+        };
+
+    } else {
+
+        image.removeAttribute("src");
+
+    }
+
+    card.querySelector(".live-label").textContent =
+        v.offline ? "OFFLINE" : "LIVE VIDEO";
+}
+
+function updateAlerts(events) {
+
+    const signature = JSON.stringify(events);
+
+    if (signature === previousEvents) {
+        return;
+    }
+
+    previousEvents = signature;
+
+    const tbody = document.getElementById("alerts");
+
+    tbody.replaceChildren();
+
+    if (!events.length) {
+
+        tbody.innerHTML = `
             <tr>
-              <td>{{ e.timestamp }}</td>
-              <td><strong>{{ e.session_id }}</strong></td>
-              <td>{{ e.driver_name }}</td>
-              <td><code>{{ e.event }}</code></td>
-              <td><span class="badge-sev-{{ e.severity }}">{{ e.severity.upper() }}</span></td>
-              <td><span class="badge badge-{{ e.safety_level.lower() }}">{{ e.safety_level }}</span></td>
-              <td>{{ e.message }}</td>
-              <td>{{ "%.2f"|format(e.perclos) }}</td>
-              <td>{{ "%.1f"|format(e.closure_s) }}s</td>
-              <td>
-                {% if e.snapshot_url %}
-                  <a href="{{ e.snapshot_url }}" target="_blank" class="thumb-link">
-                    <img src="{{ e.snapshot_url }}" alt="Photo">
-                  </a>
-                {% else %}
-                  <span style="color: var(--text-muted);">-</span>
-                {% endif %}
-              </td>
+                <td colspan="10" class="empty">
+                    No alerts yet
+                </td>
             </tr>
-          {% endfor %}
-        {% endif %}
-      </tbody>
-    </table>
-  </div>
+        `;
+
+        return;
+    }
+
+    events.forEach(e => {
+
+        const row = document.createElement("tr");
+
+        const values = [
+            e.timestamp || "--",
+            e.session_id || "--",
+            e.driver_name || "--",
+            e.event || "--",
+            String(e.severity || "").toUpperCase(),
+            e.safety_level || "--",
+            e.message || "--",
+            Number(e.perclos || 0).toFixed(2),
+            Number(e.closure_s || 0).toFixed(1) + "s"
+        ];
+
+        values.forEach((value, index) => {
+
+            const td = document.createElement("td");
+
+            td.textContent = value;
+
+            if (index === 5) {
+
+                const level = safetyLevel(value);
+
+                td.style.color =
+                    level === "RED" ? "#ef4444" :
+                    level === "YELLOW" ? "#f59e0b" :
+                    "#10b981";
+            }
+
+            row.appendChild(td);
+        });
+
+        const photoCell = document.createElement("td");
+
+        if (
+            typeof e.snapshot_url === "string" &&
+            e.snapshot_url.startsWith("/snapshots/")
+        ) {
+
+            const link = document.createElement("a");
+
+            link.href = e.snapshot_url;
+            link.target = "_blank";
+            link.rel = "noopener";
+
+            const img = document.createElement("img");
+
+            img.src = e.snapshot_url;
+            img.alt = "Alert snapshot";
+            img.loading = "lazy";
+
+            link.appendChild(img);
+
+            photoCell.appendChild(link);
+
+        } else {
+
+            photoCell.textContent = "-";
+        }
+
+        row.appendChild(photoCell);
+
+        tbody.appendChild(row);
+    });
+}
+
+async function refreshDashboard() {
+
+    if (refreshing) return;
+
+    refreshing = true;
+
+    try {
+
+        const response = await fetch("/api/fleet", {
+            cache: "no-store"
+        });
+
+        if (!response.ok) {
+            throw new Error("Backend error");
+        }
+
+        const data = await response.json();
+
+        const connection =
+            document.getElementById("connection");
+
+        connection.textContent = "● Backend Connected";
+        connection.style.color = "#10b981";
+
+        document.getElementById("total").textContent =
+            data.total_vehicles || 0;
+
+        document.getElementById("active").textContent =
+            data.active_vehicles || 0;
+
+        document.getElementById("critical").textContent =
+            data.critical_alerts || 0;
+
+        const vehicles = data.vehicles || [];
+
+        const waiting = document.getElementById("waiting");
+
+        waiting.style.display =
+            vehicles.length ? "none" : "block";
+
+        vehicles.forEach(updateVehicle);
+
+        for (const [id, card] of cards) {
+
+            if (!vehicles.some(v => v.session_id === id)) {
+                card.remove();
+                cards.delete(id);
+            }
+        }
+
+        updateAlerts(data.events || []);
+
+    } catch (error) {
+
+        const connection =
+            document.getElementById("connection");
+
+        connection.textContent = "● Backend Disconnected";
+        connection.style.color = "#ef4444";
+
+        console.error(error);
+
+    } finally {
+
+        refreshing = false;
+    }
+}
+
+refreshDashboard();
+
+setInterval(refreshDashboard, 1000);
+
+</script>
 
 </body>
 </html>

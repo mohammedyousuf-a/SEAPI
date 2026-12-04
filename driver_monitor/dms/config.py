@@ -167,8 +167,8 @@ class DMSConfig:
     # ------------------------------------------------------------------
     # Voice warnings (espeak-ng)
     # ------------------------------------------------------------------
-    voice_enabled: bool = False
-    voice_command: str = "espeak-ng"
+    voice_enabled: bool = True
+    voice_command: str = "C:\Program Files\eSpeak NG\espeak-ng.exe"
     voice_lang: str = "en"
     voice_rate: int = 150
     voice_volume: int = 180
