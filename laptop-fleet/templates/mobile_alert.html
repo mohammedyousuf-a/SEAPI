@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SEAPI Mobile Alerts</title>
+
+    <style>
+        body {
+            background: #0f172a;
+            color: white;
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 18px 30px;
+            border-radius: 12px;
+            font-size: 18px;
+        }
+
+        #status {
+            margin-top: 25px;
+            color: #94a3b8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>SEAPI</h1>
+    <h3>Mobile Alert Receiver</h3>
+
+    <button id="enable">Enable Alerts</button>
+
+    <p id="status">Alerts disabled</p>
+
+    <script>
+        let audio;
+        let lastId = "";
+        let enabled = false;
+
+        function beep() {
+            const oscillator = audio.createOscillator();
+            const gain = audio.createGain();
+
+            oscillator.connect(gain);
+            gain.connect(audio.destination);
+
+            oscillator.frequency.value = 800;
+            gain.gain.value = 0.15;
+
+            oscillator.start();
+            oscillator.stop(audio.currentTime + 0.4);
+        }
+
+       async function checkAlerts() {
+    if (!enabled) return;
+
+    try {
+        const response = await fetch("/api/mobile-alert", {
+            cache: "no-store"
+        });
+
+        if (!response.ok) throw new Error();
+
+        const data = await response.json();
+
+        document.getElementById("status").textContent =
+            "Connected - Listening for alerts";
+
+        if (data.id && data.id !== lastId) {
+            lastId = data.id;
+            beep();
+
+            if (navigator.vibrate) {
+                navigator.vibrate(
+                    data.level === "RED"
+                    ? [3000, 500, 3000]
+                    : [3000]
+                );
+            }
+        }
+    } catch (error) {
+        document.getElementById("status").textContent =
+            "Connection lost - Retrying";
+    } finally {
+        if (enabled) setTimeout(checkAlerts, 1000);
+    }
+}
+               
+
+        document.getElementById("enable").onclick = async function () {
+            try {
+                audio = new (
+                    window.AudioContext || window.webkitAudioContext
+                )();
+
+                await audio.resume();
+
+                const response = await fetch(
+                    "/api/mobile-alert",
+                    { cache: "no-store" }
+                );
+
+                if (!response.ok) throw new Error();
+
+                const data = await response.json();
+                lastId = data.id;
+
+                enabled = true;
+                this.disabled = true;
+
+                beep();
+
+                if (navigator.vibrate) {
+                    navigator.vibrate(200);
+                }
+
+                checkAlerts();
+
+            } catch (error) {
+                document.getElementById("status").textContent =
+                    "Unable to enable alerts. Try again.";
+            }
+        };
+    </script>
+
+</body>
+</html>

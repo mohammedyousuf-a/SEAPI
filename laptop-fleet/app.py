@@ -27,6 +27,13 @@ events = []
 sessions = {}
 live_frames = {}
 
+mobile_alert = {
+    "id": "",
+    "level": "GREEN"
+}
+
+last_mobile_alert = 0.0
+
 data_lock = threading.RLock()
 frame_lock = threading.Lock()
 
@@ -114,6 +121,25 @@ def fleet_data():
             )
         }
 
+@app.before_request
+def restrict_remote_access():
+    if request.remote_addr != "127.0.0.1":
+        if request.path not in (
+            "/mobile-alert",
+            "/api/mobile-alert"
+        ):
+            return "Local access only", 403
+
+
+@app.route("/mobile-alert")
+def mobile_alert_page():
+    return render_template("mobile_alert.html")
+
+
+@app.route("/api/mobile-alert")
+def mobile_alert_status():
+    with data_lock:
+        return jsonify(dict(mobile_alert))
 
 @app.route("/")
 def index():
@@ -233,6 +259,8 @@ def status():
 
 @app.route("/api/event", methods=["POST"])
 def event():
+        
+    global last_mobile_alert
     data = request.get_json(silent=True) or {}
     sid = safe_id(data.get("session_id"))
     eid = safe_id(
@@ -277,6 +305,13 @@ def event():
         events.insert(0, item)
         del events[500:]
 
+        now = time.monotonic()
+
+        if item["safety_level"] in ("YELLOW", "RED"):
+            if now - last_mobile_alert >= 10:
+                mobile_alert["id"] = uuid.uuid4().hex
+                mobile_alert["level"] = item["safety_level"]
+                last_mobile_alert = now
     print(
         f"[FLEET EVENT] {sid} | "
         f"{item['severity'].upper()} | "
@@ -382,7 +417,7 @@ if __name__ == "__main__":
     print("=" * 50)
 
     app.run(
-        host="127.0.0.1",
+        host="0.0.0.0",
         port=5000,
         debug=False,
         threaded=True
